@@ -1,0 +1,268 @@
+{
+  "info": {
+    "name": "BUCSE9 Backend",
+    "description": "Complete API collection for the BUCSE9 student + social backend.\n\n## Getting started\n1. Import this collection into Postman.\n2. The collection variable `baseUrl` defaults to `http://localhost:5000`.\n3. Run **Auth > Login** (or **Register**) — the test script auto-saves the JWT into the `token` variable, so every other request is authenticated automatically.\n4. Many requests also auto-save useful ids (`studentId`, `friendId`) from responses.\n\nSeeded logins (password `pass1234`): alice, bob, cara, dipto, esha, fahim, gina, hasib.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "studentId", "value": "", "type": "string" },
+    { "key": "friendId", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('token', res.token); }",
+                  "if (res.student && res.student._id) { pm.collectionVariables.set('studentId', res.student._id); }",
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fname\": \"New\",\n  \"lname\": \"Student\",\n  \"username\": \"newstudent\",\n  \"email\": \"newstudent@bucse9.com\",\n  \"phone\": \"01700000099\",\n  \"password\": \"pass1234\",\n  \"gender\": \"male\",\n  \"bloodGroup\": \"O+\",\n  \"district\": \"Dhaka\",\n  \"upazila\": \"Savar\",\n  \"presentAddress\": \"Mirpur, Dhaka\",\n  \"permanentAddress\": \"Savar, Dhaka\",\n  \"batches\": {\n    \"universityBatchNo\": \"59\",\n    \"deptBatchNo\": \"9\"\n  },\n  \"roll\": \"199\",\n  \"reg\": \"2023199\",\n  \"session\": \"2022-2023\"\n}"
+            },
+            "description": "Create a student. Returns `{ token, student }`. The test script auto-saves the token."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('token', res.token); }",
+                  "if (res.student && res.student._id) { pm.collectionVariables.set('studentId', res.student._id); }",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('got token', () => pm.expect(res.token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"alice\",\n  \"password\": \"pass1234\"\n}"
+            },
+            "description": "Login with `username` OR `email` + `password`. Returns `{ token, student }`. The test script auto-saves the token and studentId."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] },
+            "description": "Current logged-in student (uses the saved token)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Students",
+      "item": [
+        {
+          "name": "Get all students",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.students && res.students.length) {",
+                  "  pm.collectionVariables.set('studentId', res.students[0]._id);",
+                  "}",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/students", "host": ["{{baseUrl}}"], "path": ["api", "students"] },
+            "description": "List all students. Saves the first student's id into `studentId`."
+          }
+        },
+        {
+          "name": "Filter by blood group",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?bloodGroup=A+",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "students"],
+              "query": [{ "key": "bloodGroup", "value": "A+" }]
+            },
+            "description": "Filter students by blood group. Postman handles the URL-encoding of `+`."
+          }
+        },
+        {
+          "name": "Filter (session / district / search)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?session=2022-2023&district=Dhaka&search=ali",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "students"],
+              "query": [
+                { "key": "session", "value": "2022-2023" },
+                { "key": "district", "value": "Dhaka" },
+                { "key": "search", "value": "ali", "description": "matches fname/lname/username/email/roll" }
+              ]
+            },
+            "description": "Combine any filters. `search` is a case-insensitive regex over name/username/email/roll."
+          }
+        },
+        {
+          "name": "Get single student",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}"] },
+            "description": "Get one student by id (friends + incoming requests are populated)."
+          }
+        },
+        {
+          "name": "Update student (owner only)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"presentAddress\": \"Uttara, Dhaka\",\n  \"phone\": \"01700000100\"\n}"
+            },
+            "description": "Update your own profile. `studentId` must equal the logged-in user. Password/friends/requests/pokes are protected and ignored here."
+          }
+        },
+        {
+          "name": "Delete student (owner only)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}"] },
+            "description": "Delete your own account. Also removes you from everyone else's friends/requests/pokes."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Friends",
+      "item": [
+        {
+          "name": "Send friend request",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/friends/request/{{friendId}}", "host": ["{{baseUrl}}"], "path": ["api", "friends", "request", "{{friendId}}"] },
+            "description": "Send a friend request to `friendId`. If that person already requested you, you become friends immediately. Set `friendId` to a target student's id (e.g. from Get all students)."
+          }
+        },
+        {
+          "name": "Incoming requests (to me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/friends/requests", "host": ["{{baseUrl}}"], "path": ["api", "friends", "requests"] },
+            "description": "List friend requests other people sent to me."
+          }
+        },
+        {
+          "name": "Sent requests (from me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/friends/requests/sent", "host": ["{{baseUrl}}"], "path": ["api", "friends", "requests", "sent"] },
+            "description": "List friend requests I have sent that are still pending."
+          }
+        },
+        {
+          "name": "Accept request",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/friends/accept/{{friendId}}", "host": ["{{baseUrl}}"], "path": ["api", "friends", "accept", "{{friendId}}"] },
+            "description": "Accept the request that `friendId` sent to me."
+          }
+        },
+        {
+          "name": "Reject request",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/friends/reject/{{friendId}}", "host": ["{{baseUrl}}"], "path": ["api", "friends", "reject", "{{friendId}}"] },
+            "description": "Reject the request that `friendId` sent to me."
+          }
+        },
+        {
+          "name": "My friends",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/friends", "host": ["{{baseUrl}}"], "path": ["api", "friends"] },
+            "description": "List my friends."
+          }
+        },
+        {
+          "name": "Unfriend",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/friends/{{friendId}}", "host": ["{{baseUrl}}"], "path": ["api", "friends", "{{friendId}}"] },
+            "description": "Remove `friendId` from my friends (and me from theirs)."
+          }
+        },
+        {
+          "name": "Poke a friend",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/friends/poke/{{friendId}}", "host": ["{{baseUrl}}"], "path": ["api", "friends", "poke", "{{friendId}}"] },
+            "description": "Poke a friend. Only works if `friendId` is already a friend."
+          }
+        },
+        {
+          "name": "Pokes I received",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/friends/pokes", "host": ["{{baseUrl}}"], "path": ["api", "friends", "pokes"] },
+            "description": "List pokes other students sent me."
+          }
+        }
+      ]
+    }
+  ]
+}
